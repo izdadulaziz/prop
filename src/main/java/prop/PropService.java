@@ -11,9 +11,11 @@ import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Properties;
 import java.util.Set;
 
+import prop.commands.ClearCommand;
 import prop.commands.Command;
 import prop.commands.GetCommand;
 import prop.commands.HelpCommand;
+import prop.commands.ListCommand;
 import prop.commands.RemoveCommand;
 import prop.commands.SetCommand;
 import prop.commands.VersionCommand;
@@ -197,6 +199,10 @@ public class PropService {
                     return new VersionCommand();
                 case "help":
                     return new HelpCommand();
+                case "list":
+                    return new ListCommand(args);
+                case "clear":
+                    return new ClearCommand(args);
                 default:
                     return new HelpCommand();
             }
@@ -205,6 +211,59 @@ public class PropService {
         }
     }
 
+    public static String printPropKeys(){
+        Properties prop = PropService.loadProp();
+        if(prop == null) return null;
+
+        Set<String> keys =  prop.stringPropertyNames();
+
+        StringBuilder sb = new StringBuilder();
+
+        for(String key : keys){
+            sb.append(key +"\n");
+        }
+
+        return sb.toString();
+    }
+
+      public static String printPropKeysSystem(){
+        Properties prop = PropService.loadPropSystem();
+        if(prop == null) return null;
+
+        Set<String> keys =  prop.stringPropertyNames();
+
+        StringBuilder sb = new StringBuilder();
+
+        for(String key : keys){
+            sb.append(key +"\n");
+        }
+
+        return sb.toString();
+    }
+
+    public static boolean clearProp(){
+        Properties prop = PropService.loadProp();
+
+        if(prop == null) return false;
+
+        prop.clear();
+
+        boolean save = PropService.saveProp(prop);
+
+        return save;
+    }
+
+     public static boolean clearPropSystem(){
+        Properties prop = PropService.loadPropSystem();
+
+        if(prop == null) return false;
+
+        prop.clear();
+
+        boolean save = PropService.savePropSystem(prop);
+
+        return save;
+    }
 
     
 }
