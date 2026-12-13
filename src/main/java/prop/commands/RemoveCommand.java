@@ -8,6 +8,7 @@ public class RemoveCommand implements Command{
 
     private String[] source;
     private String key;
+    private String subcommand;
 
     public RemoveCommand(String[] source){
         this.source = source;
@@ -17,27 +18,45 @@ public class RemoveCommand implements Command{
     public void execute() {
         if(!source[0].equals("rm")) PropService.printErrorAndExit("prop : " + source[0] + " != rm");;
 
-        if(source.length < 2) PropService.printErrorAndExit("prop : try prop help");
+        if(source.length == 2 || source.length == 3){
 
-        if(source.length > 2) PropService.printErrorAndExit("prop : tey prop help");
+            if(source.length == 2){
+                this.key = source[1];
+                this.subcommand = null;
+            }else if(source.length == 3){
+                this.key = source[2];
+                this.subcommand = source[1];
+            }
 
-        if(source.length == 2){
+            Properties prop = null;
 
-            this.key = source[1];
-
-            Properties prop = PropService.loadProp();
+            if(subcommand == null){
+                prop = PropService.loadProp();
+            }else{
+                if(!subcommand.equals("system")) PropService.printErrorAndExit("prop error : " + this.subcommand + "?");
+                prop = PropService.loadPropSystem();
+            }
             
             if(prop == null) PropService.printErrorAndExit("prop error : properties is null");
 
             Object obj = prop.remove(key);
 
-            boolean save = PropService.saveProp(prop);
+            boolean save = false;
+
+            if(subcommand == null){
+                save = PropService.saveProp(prop);
+            }else{
+                save = PropService.savePropSystem(prop);
+            }
 
             if(obj != null && save){
-                PropService.printAndExit("prop : " + key + " Removed");
+                PropService.printAndExit("prop : " + key + " removed");
             }else{
                 PropService.printAndExit("prop : Error remove " + key);
             }
+
+        }else{
+            PropService.printErrorAndExit("prop : try prop help");
         }
     }
     

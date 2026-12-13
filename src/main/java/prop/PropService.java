@@ -2,9 +2,14 @@ package prop;
 
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.file.AccessDeniedException;
+import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermission;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Properties;
+import java.util.Set;
 
 import prop.commands.Command;
 import prop.commands.GetCommand;
@@ -31,6 +36,85 @@ public class PropService {
         String home = System.getenv("HOME");
         return Path.of(home + PropConfig.DIR_CONFIG + PropConfig.FILE_CONFIG);
     }
+
+    public static Path getPropSystemPath(){
+        return Path.of(PropConfig.DIR_CONFIG_SYSTEM + PropConfig.FILE_CONFIG_SYSTEM);
+    }
+
+    public static void setPermission(Path path, String prem){
+        try {
+            if(FileSystems.getDefault().supportedFileAttributeViews().contains("posix")){
+                Set<PosixFilePermission> permissions = PosixFilePermissions.fromString(prem);
+                Files.setPosixFilePermissions(path, permissions);
+            }
+        } catch (Exception e) {
+            // nothing
+        }
+    }
+
+    public static Properties loadPropertiesSystem(Path path){
+        Properties prop = new Properties();
+
+        try{
+
+            Path dir = path.getParent();
+
+            if(dir != null && Files.notExists(dir)){
+                Files.createDirectories(dir);
+                setPermission(dir, "rwxr-xr-x");
+            }
+
+            if(Files.notExists(path)){
+                Files.createFile(path);
+                setPermission(path, "rw-rw-rw");
+            }
+
+            try (InputStream in = Files.newInputStream(path)) {
+                prop.load(in);   
+            }
+
+            return prop;
+
+        }catch(AccessDeniedException e){
+            PropService.printErrorAndExit("prop : permission denied! Use sudo or user root");
+        }catch(Exception e){
+            return null;
+        }
+
+        return null;
+    }
+
+    public static boolean savePropertiesSystem(Properties prop, Path path){
+
+        try{
+
+            Path dir = path.getParent();
+
+            if(dir != null && Files.notExists(dir)){
+                Files.createDirectories(dir);
+                setPermission(dir, "rwxr-xr-x");
+            }
+
+            if(Files.notExists(path)){
+                Files.createFile(path);
+                setPermission(path, "rw-rw-rw");
+            }
+
+            try (OutputStream out = Files.newOutputStream(path)) {
+                prop.store(out, null);
+            }
+
+            return true;
+
+        }catch(AccessDeniedException e){
+            PropService.printErrorAndExit("prop : permission denied! Use sudo or user root");
+        }catch(Exception e){
+            return false;
+        }
+
+        return false;
+    }
+
 
     public static Properties loadProperties(Path path){
         
@@ -90,6 +174,14 @@ public class PropService {
 
     public static boolean saveProp(Properties prop){
         return PropService.saveProperties(PropService.getPropPath(), prop);
+    }
+
+    public static Properties loadPropSystem(){
+        return PropService.loadPropertiesSystem(PropService.getPropSystemPath());
+    }
+
+    public static boolean savePropSystem(Properties prop){
+        return PropService.savePropertiesSystem(prop, PropService.getPropSystemPath());
     }
 
     public static Command parse(String[] args){

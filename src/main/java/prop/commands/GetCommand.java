@@ -8,6 +8,7 @@ public class GetCommand implements Command{
 
     private String[] source;
     private String key;
+    private String subcommand;
 
     public GetCommand(String[] source){
         this.source = source;
@@ -17,15 +18,24 @@ public class GetCommand implements Command{
     public void execute(){
         if(!source[0].equals("get")) PropService.printErrorAndExit("prop : " + source[0] + " != get");
 
-        if(source.length < 2) PropService.printErrorAndExit("prop : try prop help");
+        if(source.length == 2 || source.length == 3){
 
-        if(source.length > 2) PropService.printErrorAndExit("prop : try prop help");
+            if(source.length == 2){
+                this.key = source[1];
+                this.subcommand = null;
+            }else if (source.length == 3){
+                this.key = source[2];
+                this.subcommand = source[1];
+            }
 
-        if(source.length == 2){
+            Properties prop = null;
 
-            this.key = source[1];
-
-            Properties prop = PropService.loadProp();
+            if(subcommand == null){
+                prop = PropService.loadProp();
+            }else{
+                if(!subcommand.equals("system")) PropService.printErrorAndExit("prop error : " + this.subcommand + "?");
+                prop = PropService.loadPropSystem();
+            }
             
             if(prop == null) PropService.printErrorAndExit("prop error : properties is null");
 
@@ -34,9 +44,12 @@ public class GetCommand implements Command{
             if(System.console() == null){
                 System.out.print(value);
             }else{
-                PropService.printAndExit(key + " : " + value);
+                if(value == null) value = "?";
+                PropService.printAndExit("key : " + key + "\nvalue : " + value );
             }
 
+        }else{
+            PropService.printAndExit("prop : try prop help");
         }
     }
     
